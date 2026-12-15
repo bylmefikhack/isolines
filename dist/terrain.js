@@ -126,13 +126,22 @@ globalThis.Terrain = (function() {
       for(let k=0;k<n;k++){
         const start=nodes[k];
         if(!A[start])continue;
-        let cur=start,prev=-1;
-        receiver.move(X[start],Y[start]);
+        // A periodic uniform cubic B-spline, converted to Bezier spans.
+        // Each knot and both derivatives match even across the closing seam.
+        let prev=B[start],cur=start;
+        const knot=(v,a,b,c)=>(v[a]+4*v[b]+v[c])/6;
+        receiver.move(knot(X,prev,cur,A[cur]),knot(Y,prev,cur,A[cur]));
         do{
           const next=A[cur]===prev?B[cur]:A[cur];
-          A[cur]=0;prev=cur;cur=next;
-          if(cur!==start)receiver.line(X[cur],Y[cur]);
+          const after=A[next]===cur?B[next]:A[next];
+          receiver.cubic((2*X[cur]+X[next])/3,(2*Y[cur]+Y[next])/3,
+                         (X[cur]+2*X[next])/3,(Y[cur]+2*Y[next])/3,
+                         knot(X,cur,next,after),knot(Y,cur,next,after));
+          // Retain both neighbours of start until the last span is emitted.
+          if(cur!==start)A[cur]=0;
+          prev=cur;cur=next;
         }while(cur!==start);
+        A[start]=0;
         receiver.close();
       }
       receiver.end(z);
@@ -158,7 +167,8 @@ globalThis.Terrain = (function() {
     let path; const strokes=[];
     trace(s,phase,w/h,res,{
       begin(){path=new Path2D()},
-      move(x,y){path.moveTo(x*w,y*h)},line(x,y){path.lineTo(x*w,y*h)},close(){path.closePath()},
+      move(x,y){path.moveTo(x*w,y*h)},
+      cubic(a,b,c,d,x,y){path.bezierCurveTo(a*w,b*h,c*w,d*h,x*w,y*h)},close(){path.closePath()},
       end(z){
         const st=styleAt(s,z,unit);
         if(!transparent&&s.fill!=='flat'){ctx.fillStyle=st.fill;ctx.fill(path,'evenodd')}
@@ -177,9 +187,10 @@ globalThis.Terrain = (function() {
     const parts=['<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">','<defs>'], fills=[],lines=[];
     if(!transparent)fills.push('<rect width="100%" height="100%" fill="'+s.low+'"/>');
     let d='';
-    function pt(x,y){return Math.round(x*w*100)/100+' '+Math.round(y*h*100)/100}
+    function pt(x,y){return Math.round(x*w*1000)/1000+' '+Math.round(y*h*1000)/1000}
     trace(s,phase,w/h,Math.round(365*Math.max(1,Math.min(1.6,100/s.scale))),{
-      begin(){d=''},move(x,y){d+='M'+pt(x,y)},line(x,y){d+='L'+pt(x,y)},close(){d+='Z'},
+      begin(){d=''},move(x,y){d+='M'+pt(x,y)},
+      cubic(a,b,c,e,x,y){d+='C'+pt(a,b)+' '+pt(c,e)+' '+pt(x,y)},close(){d+='Z'},
       end(z){
         const st=styleAt(s,z,Math.sqrt(w*h/(1920*1080)));
         parts.push('<path id="c'+z+'" d="'+d+'"/>');
