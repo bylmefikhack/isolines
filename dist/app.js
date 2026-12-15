@@ -1,6 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const icons={
+  heart:'<path d="M12 21 3.5 12.5C-2 6.8 6.1-.7 12 5.6 17.9-.7 26 6.8 20.5 12.5Z"/>',
   pencil:'<path d="m15 5 4 4M4 20l4.8-1 12-12a2.1 2.1 0 0 0 0-3l-.9-.9a2.1 2.1 0 0 0-3 0l-12 12Z"/>',
   undo:'<path d="M9 5 4 10l5 5M4 10h10.5a6.5 6.5 0 0 1 6.5 6.5V19"/>',
   redo:'<path d="m15 5 5 5-5 5m5-5H9.5A6.5 6.5 0 0 0 3 16.5V19"/>',
@@ -319,6 +320,34 @@ function modal(title,content){
   if(!dialog.open)dialog.showModal();
   dialog.scrollTop=0
 }
+$('support').onclick=()=>{
+  const address='84KTxqtnF1dVoU5ayU6Fsj9RGDyZ2GRfXQEZduWCBgip4E1TpvuEAE2c3XEPGTPxvsGoFK6SWoPfhTymo4bA3oSjMgPcWvx';
+  const native=typeof fileHost!=='undefined' && fileHost;
+  modal('Поддержать автора',`
+    <p>Спасибо, что пользуетесь «Изолиниями»! Можно отправить любую сумму в Monero (XMR). Все функции бесплатны.</p>
+    <img class="xmrQR" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeoAAAHqAQAAAADjFjCXAAAERUlEQVR4nO2dQY6jOhCGv3og9dJIfYAcxdwsmiPNDfBRcoCRYNkSqN7CLjA9bxVodedRtUgC5pMTqVR2/S47ohyw9M8RGhx33HHHHXfccccdPxeXYi3STyLSA9KzCElEgEVKw2SP9uf17vjV8Da/xQFgeod0U4Cl1dSNCuFPS+obJXXNLNDMAMgpvTt+TRxVVSWOQBwb1YFG8ycdG1XVGaBRomq+V10OL/3bHf8puNx1RgeWMq6KvGm+TB1I/7W9O34NvP10rUnKQCrxNyhTJ8TxfRZYPj/83V/e8RfFzZGCAhNA+CMQRiDMrRAUSV0D8XeLMkGtK7/0b3f8m/EkIiIdyP3xpsRHC0z2KY4ANCp9HnVFTu3d8YvhOdbV4St8COk2o6lryiWAptuHlJh4Wu+OXxOvclgdgJy5DpBTWgjWqqMlt0OY8RzW8QOmqqo6hPye3SzrJVFn7HJ1zFCElIK99G93/Ltwi3WbLJejmfnfwBrmdH/Pvc7xp80inMW1AYAwo6qztWZZeEZ1pGpwr3P8CJ6z1KldVeJGSfKmJGkhjktOKaQPqtJPbyr9ib07fjHcghZl9Ss7XLFmndI1Fg5p1AKexzrHn7VtXmcOt87raMwdt8w1J7J4Duv4EbMcdiYnsvkTVNpw8bU14VjzWvc6x58zc6CZnWhH7XrRhJQcBKO61zl+xGwddurQdJtbiQpbGZ21vmt+iePSKiytntK749fEa21krZurhBTdJRIW9TzWOX7ILJvQShvOLZVAZ2tjObkYvKrT8WNWotZWIzzaclee3O30kkKMeA7r+GFcpINSXxI+qv04cn+06BA+RKQrY630Yd7jB3t3/Gp4lcPutkwARa+DrTYg6yquEjt+Bi49a9KQC+qK68ldNddywiQC05tKv079fsSXd/zlcLY5XHVvyC/bljFq0U7XqZ/HOsefMhs5V/V3BLDFWKvltKfj/mH3OseP4FNLHkPTbSsetjQjdeaEAyD3h++bcPyQfVZJynLrqtLZCKulqq7Ixx7rHD+Ki9xU86awVbTLYS6X1oUZkrSIdI2qjouU6s+f8OUdfzl8H+t2NU9r5lCes8ITr2B3/JTVf4mDIvHRzjB1CCyiSczhyr2G3BrH7qTeHb8mvqrERQIGK+OkKq0bNyEFbJrnsc7xZ624T76wZYnqiKegtf/B2upe5/izZufX2WJDLq1LN0UIM0JYWk29pRRxACHMXl/n+GF8O6vTlJNydJgOU1vi2q8OTNdr9/jB3h2/KF4vS5jFR4vcxyZvT5T7o2Ur9zy1d8cvhv99VmfQanK35RX/tWXR53WOn4KXQ6/DDKmzm3FcRHoW2VYupP+K3h2/KF7mcKaSELbCO9BfHev5sV/Ru+OXwOt9E1qNsPVyfzXri1tpp4+wjj9t2euKWWlnpchVel25V5bK3Oscf9bE/73Occcdd9xxxx13/H+B/wvqN/cLbkbyaAAAAABJRU5ErkJggg==" alt="QR-код для перевода Monero автору">
+    <label class="field">Адрес в сети Monero
+      <textarea id="xmrAddress" readonly spellcheck="false">${address}</textarea>
+    </label>
+    <button id="copyXmr" class="btn primary">Скопировать адрес</button>
+    <p id="copyStatus" role="status"></p>
+    ${native?'':'<a id="openWallet" href="monero:'+address+'">Открыть в кошельке Monero ↗</a>'}
+  `);
+  const field=$('xmrAddress'),status=$('copyStatus');
+  field.onclick=()=>field.select();
+  $('copyXmr').onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText(address);
+    }catch{
+      field.focus();
+      field.select();
+      let copied=false;
+      try{copied=document.execCommand('copy')}catch{}
+      if(!copied){status.textContent='Выделите адрес и выберите «Скопировать» в меню устройства.';return}
+    }
+    status.textContent='Адрес скопирован. Перед отправкой сверьте его в кошельке.'
+  }
+};
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
 dialog.onclose=()=>{
   abortExport?.abort();abortExport=null;commit();
