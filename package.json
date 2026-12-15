@@ -1,0 +1,17 @@
+{
+  "name": "isolines-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Редактор топографических узоров с экспортом графики и видео",
+  "engines": {"node": ">=22.12"},
+  "scripts": {
+    "build": "python3 src/bundle.py && node src/icon.cjs",
+    "test": "node --check tmp/bundle.js && node tests/editor.cjs",
+    "preview": "node tests/preview.cjs"
+  },
+  "devDependencies": {
+    "sharp": "0.35.6",
+    "@napi-rs/canvas": "0.1.100",
+    "jsdom": "26.1.0"
+  }
+}
