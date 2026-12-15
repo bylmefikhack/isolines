@@ -34,7 +34,7 @@ function icon(name,cls=''){return '<svg aria-hidden="true" class="'+cls+'" viewB
 document.querySelectorAll('i[data-icon]').forEach(i=>i.outerHTML=icon(i.dataset.icon));
 document.querySelectorAll('button[title]').forEach(b=>b.setAttribute('aria-label',b.title));
 const config={
-  scale:['Масштаб',35,240,1,'%'], detail:['Детализация',0,100,1,'%'], warp:['Искажение',0,100,1,'%'],
+  smooth:['Сглаживание',0,100,1,'%'], scale:['Масштаб',35,240,1,'%'], detail:['Детализация',0,100,1,'%'], warp:['Искажение',0,100,1,'%'],
   density:['Плотность',5,80,1,''], width:['Толщина',.2,6,.1,' px'], opacity:['Непрозрачность',0,100,1,'%'],
   rotation:['Поворот',-180,180,1,'°'],stretch:['Растяжение',40,250,1,'%'],tone:['Высота',-100,100,1,'%'],
   x:['Сдвиг по X',-300,300,1,'%'],y:['Сдвиг по Y',-300,300,1,'%'],
@@ -170,7 +170,7 @@ $('changeColors').onclick=()=>{
 };
 $('reverse').onclick=()=>{let v=s.low,k=s.fill==='flat'?'line':'high';change('low',s[k]);change(k,v);commit()};
 $('reset').onclick=()=>{start();restore({name:s.name,preset:0,aspect:s.aspect,size:s.size});commit();$('controls').scrollTop=0};
-createSliders('terrainSliders',['scale','detail','warp']);
+createSliders('terrainSliders',['scale','smooth','detail','warp']);
 createSliders('lineSliders',['density','width','opacity']);
 createSliders('shapeSliders',['rotation','stretch','tone','x','y']);
 createSliders('styleSliders',['major','accent']);

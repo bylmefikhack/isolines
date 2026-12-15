@@ -4,7 +4,7 @@
 globalThis.Terrain = (function() {
   const TAU = Math.PI * 2, sin=Math.sin, cos=Math.cos, floor=Math.floor;
   const defaults = {
-    seed:1848, scale:100, detail:48, warp:42, rotation:0, stretch:108,
+    smooth:75, seed:1848, scale:100, detail:48, warp:42, rotation:0, stretch:108,
     x:0, y:0, type:'hills', density:32, width:1.8, major:5, accent:1.55,
     opacity:90, dash:'solid', low:'#04176E', high:'#437EFF', line:'#E0F5FF',
     fill:'gradient', tone:0, motion:'flow', strength:48, speed:1, duration:12,
@@ -49,6 +49,72 @@ globalThis.Terrain = (function() {
     };
   }
   let source, lastSeed;
+  // Three separable box passes approximate a Gaussian. Blend adjacent
+  // integer radii by variance so slider changes do not pop between sizes.
+  function soften(f,w,h,sigma){
+    const r=floor((Math.sqrt(1+4*sigma*sigma)-1)/2);
+    const t=(sigma*sigma-r*(r+1))/(2*r+2);
+    const temp=new Float32Array(f.length);
+    function pass(src,dst,rows,n,step,pitch){
+      const a=(1-t)/(2*r+1),b=t/(2*r+3);
+      for(let j=0;j<rows;j++){
+        const start=j*pitch;
+        const at=i=>src[start+Math.max(0,Math.min(i,n-1))*step];
+        let sum=0;
+        for(let i=-r;i<=r;i++)sum+=at(i);
+        for(let i=0;i<n;i++){
+          const right=at(i+r+1);
+          dst[start+i*step]=(a+b)*sum+b*(at(i-r-1)+right);
+          sum+=right-at(i-r);
+        }
+      }
+    }
+    for(let k=0;k<3;k++){
+      pass(f,temp,h,w,1,w);
+      pass(temp,f,w,h,w,1);
+    }
+  }
+
+  // Smooth in physical arc length, independent of grid direction and export size.
+  function rounded(ids,X,Y,nx,ny,radius,receiver){
+    const n=ids.length,dist=new Float64Array(n+1);
+    for(let i=0;i<n;i++){
+      const a=ids[i],b=ids[(i+1)%n];
+      const dx=(X[b]-X[a])*nx,dy=(Y[b]-Y[a])*ny;
+      dist[i+1]=dist[i]+Math.sqrt(dx*dx+dy*dy);
+    }
+    const length=dist[n];
+    if(length<1e-6)return;
+    const m=Math.max(8,Math.round(length/radius*1.6));
+    const x=new Float64Array(m),y=new Float64Array(m);
+    for(let i=0,j=0;i<m;i++){
+      const pos=length*i/m;
+      while(j<n-1 && dist[j+1]<=pos)j++;
+      const a=ids[j],b=ids[(j+1)%n],t=(pos-dist[j])/(dist[j+1]-dist[j]);
+      x[i]=X[a]+(X[b]-X[a])*t;y[i]=Y[a]+(Y[b]-Y[a])*t;
+    }
+    // Symmetric periodic convolution also rounds bends across the seam.
+    const weights=[0,56,28,8,1];
+    function filter(v){
+      const out=new Float64Array(m);
+      for(let i=0;i<m;i++){
+        let sum=70*v[i];
+        for(let k=1;k<=4;k++)sum+=weights[k]*(v[(i+k)%m]+v[(i+m-k)%m]);
+        out[i]=sum/256;
+      }
+      return out;
+    }
+    const u=filter(x),v=filter(y);
+    receiver.move((u[m-1]+4*u[0]+u[1])/6,(v[m-1]+4*v[0]+v[1])/6);
+    for(let i=0;i<m;i++){
+      const j=(i+1)%m,k=(i+2)%m;
+      receiver.cubic((2*u[i]+u[j])/3,(2*v[i]+v[j])/3,
+                     (u[i]+2*u[j])/3,(v[i]+2*v[j])/3,
+                     (u[i]+4*u[j]+u[k])/6,(v[i]+4*v[j]+v[k])/6);
+    }
+    receiver.close();
+  }
+
   function sample(s,phase,ratio,res) {
     if(lastSeed!==s.seed){source=noiseSource(s.seed);lastSeed=s.seed}
     const noise=source, q=TAU*phase, a=s.strength*.01,
@@ -60,14 +126,17 @@ globalThis.Terrain = (function() {
     const size=1.455*(100/s.scale)*(pulse?1+.42*ax:1);
     const tx=14.313+s.x*.01+(drift?ax:0), ty=7.753+s.y*.01+(drift?ay:0);
     const stretch=100/s.stretch;
-    const nx=Math.round(res*Math.sqrt(ratio)),ny=Math.round(res/Math.sqrt(ratio)), stride=nx+5;
-    const field=new Float32Array(stride*(ny+5));
+    const nx=Math.round(res*Math.sqrt(ratio)),ny=Math.round(res/Math.sqrt(ratio)), smooth=(s.smooth??defaults.smooth)/100;
+    const sigma=res*.015*smooth,radius=res*.011*smooth;
+    const pad=smooth?Math.ceil(3*sigma+3*radius)+2:2;
+    const stride=nx+2*pad+1,rows=ny+2*pad+1;
+    const field=new Float32Array(stride*rows);
     const wx=size*Math.sqrt(ratio)/nx,wy=size/Math.sqrt(ratio)/ny,detail=s.detail/100, deform=s.warp*.004;
     const waves=s.type==='waves', ridge=s.type==='ridge', crater=s.type==='crater';
     const z=s.density, offset=z*(.5+s.tone*.002+(lift?ay*.14:0)),amp=z*(.52/(1+.38*detail));
-    for(let j=-1;j<=ny+1;j++){
+    for(let j=1-pad;j<ny+pad;j++){
       const v=(j-ny*.5)*wy;
-      for(let i=-1;i<=nx+1;i++){
+      for(let i=1-pad;i<nx+pad;i++){
         const u=(i-nx*.5)*wx;
         let x=(u*c+v*d)*stretch+tx, y=v*c-u*d+ty;
         const h1=noise(x*.81+fx,y*.81+fy), h2=noise(x*.89+23.1-fy,y*.89+5.4+fx);
@@ -78,22 +147,27 @@ globalThis.Terrain = (function() {
         if(waves)h=.6*sin((y-ty)*5+1.7*h+fy)+.23*h;
         if(ridge)h=.67-1.7*Math.abs(h);
         if(crater)h=.66*cos(6.5*Math.hypot(x-14.313,y-7.753)+1.2*h+fx)+.22*h;
-        field[(j+2)*stride+i+2]=Math.max(.15,Math.min(z+.85,offset+h*amp));
+        field[(j+pad)*stride+i+pad]=offset+h*amp;
       }
     }
-    return {field,nx,ny,stride}
+    if(smooth)soften(field,stride,rows,sigma);
+    for(let j=0;j<rows;j++)for(let i=0;i<stride;i++){
+      const k=j*stride+i;
+      field[k]=(i===0||j===0||i===stride-1||j===rows-1)?0:Math.max(.15,Math.min(z+.85,field[k]));
+    }
+    return {field,nx,ny,stride,rows,pad,radius}
   }
 
   // Shared grid edges identify adjacent segments. The outside ring of zeros
   // closes paths outside the crop, including levels crossing a corner.
   function trace(s,phase,ratio,res,receiver){
-    const {field:f,nx,ny,stride:w}=sample(s,phase,ratio,res);
+    const {field:f,nx,ny,stride:w,rows,pad,radius}=sample(s,phase,ratio,res);
     const count=f.length*2,max=s.density;
     const X=new Float32Array(count), Y=new Float32Array(count);
     const A=new Int32Array(count),B=new Int32Array(count),nodes=new Int32Array(count);
     const cells=new Int32Array(f.length),lo=new Uint8Array(f.length),hi=new Uint8Array(f.length);
     let len=0,n=0;
-    for(let j=0;j<ny+4;j++)for(let i=0,t=j*w;i<nx+4;i++,t++){
+    for(let j=0;j<rows-1;j++)for(let i=0,t=j*w;i<w-1;i++,t++){
       const a=f[t],b=f[t+1],c=f[t+w+1],d=f[t+w];
       const l=floor(Math.min(a,b,c,d)),h=floor(Math.max(a,b,c,d));
       if(h>l){lo[len]=l;hi[len]=h;cells[len++]=t}
@@ -107,7 +181,7 @@ globalThis.Terrain = (function() {
       for(let k=0;k<len;k++){
         if(z<=lo[k]||z>hi[k])continue;
         const t=cells[k], a=f[t],b=f[t+1],c=f[t+w+1],d=f[t+w];
-        const i=t%w-2,j=floor(t/w)-2;
+        const i=t%w-pad,j=floor(t/w)-pad;
         const top=t*2+1,right=top+3,bottom=top+w*2,left=top+1;
         const ab=(a>=z)!==(b>=z),bc=(b>=z)!==(c>=z),cd=(c>=z)!==(d>=z),da=(d>=z)!==(a>=z);
         if(ab){X[top]=(i+(z-a)/(b-a))/nx;Y[top]=j/ny}
@@ -126,6 +200,17 @@ globalThis.Terrain = (function() {
       for(let k=0;k<n;k++){
         const start=nodes[k];
         if(!A[start])continue;
+        if(radius>0){
+          const ids=[];
+          let cur=start,prev=-1;
+          do{
+            ids.push(cur);
+            const next=A[cur]===prev?B[cur]:A[cur];
+            A[cur]=0;prev=cur;cur=next;
+          }while(cur!==start);
+          rounded(ids,X,Y,nx,ny,Math.max(radius,.75),receiver);
+          continue;
+        }
         // A periodic uniform cubic B-spline, converted to Bezier spans.
         // Each knot and both derivatives match even across the closing seam.
         let prev=B[start],cur=start;
