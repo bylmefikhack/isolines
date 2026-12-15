@@ -1,6 +1,6 @@
 {
   "name": "isolines-studio",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Редактор топографических узоров с экспортом графики и видео",
   "engines": {"node": ">=22.12"},
