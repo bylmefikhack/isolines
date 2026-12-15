@@ -10,7 +10,7 @@ res=mac/'Resources';res.mkdir(parents=True,exist_ok=True)
 x=Path('built/Isolines-Xcode')
 (x/'Isolines.xcodeproj').mkdir(exist_ok=True,parents=True)
 base=dict(CFBundleDevelopmentRegion='ru',CFBundleDisplayName='Изолинии',CFBundleExecutable='Isolines',CFBundleName='Isolines',
-         CFBundleInfoDictionaryVersion='6.0',CFBundlePackageType='APPL',CFBundleShortVersionString='1.0.1',CFBundleVersion='2',CFBundleIdentifier='studio.isoline.patterns')
+         CFBundleInfoDictionaryVersion='6.0',CFBundlePackageType='APPL',CFBundleShortVersionString='1.0.2',CFBundleVersion='3',CFBundleIdentifier='studio.isoline.patterns')
 macInfo=dict(**base,NSPrincipalClass='NSApplication',NSHighResolutionCapable=True,CFBundleIconFile='Isolines.icns',
     LSMinimumSystemVersion='13.0',LSApplicationCategoryType='public.app-category.graphics-design')
 iosInfo=dict(**base,LSRequiresIPhoneOS=True,MinimumOSVersion='16.0',UIDeviceFamily=[1,2],UIRequiredDeviceCapabilities=['arm64'],

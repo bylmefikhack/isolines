@@ -33,7 +33,7 @@ for tag in ['iOS','Mac']:
     product=obj(name+'app','PBXFileReference',explicitFileType='wrapper.application',includeInIndex=0,path=name+'.app',sourceTree='BUILT_PRODUCTS_DIR')
     products.append(product)
     cfg=dict(ASSETCATALOG_COMPILER_APPICON_NAME='AppIcon',CODE_SIGN_STYLE='Automatic',
-         CURRENT_PROJECT_VERSION='2',MARKETING_VERSION='1.0.1',GENERATE_INFOPLIST_FILE='NO',
+         CURRENT_PROJECT_VERSION='3',MARKETING_VERSION='1.0.2',GENERATE_INFOPLIST_FILE='NO',
          INFOPLIST_FILE=tag+'-Info.plist',PRODUCT_BUNDLE_IDENTIFIER='studio.isoline.patterns',
          PRODUCT_NAME=name, SDKROOT='iphoneos' if ios else 'macosx',
          SUPPORTED_PLATFORMS='iphoneos iphonesimulator' if ios else 'macosx',
