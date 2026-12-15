@@ -26,7 +26,7 @@ StartupWMClass=Isolines
 ENTRY
 cat >"$P/DEBIAN/control" <<'CTRL'
 Package: isoline-studio
-Version: 1.0.1-1
+Version: 1.0.2-1
 Architecture: amd64
 Maintainer: Isolines <local@isolines.invalid>
 Section: graphics
