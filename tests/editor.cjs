@@ -25,6 +25,17 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
   await wait(450);
   assert.equal(w.document.querySelectorAll('.tile').length,12);
+  $('support').click();
+  const addr=$('xmrAddress').value;
+  assert.ok(fs.readFileSync('README.md','utf8').includes(addr));
+  assert.equal(w.document.querySelector('.xmrQR').src.split(',')[1],fs.readFileSync('docs/xmr.png').toString('base64'));
+  let copied;
+  Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async text=>{copied=text}}});
+  $('copyXmr').click();await wait(5);assert.equal(copied,addr);
+  w.navigator.clipboard.writeText=async()=>{throw Error('denied')};
+  $('copyXmr').click();await wait(5);assert.ok($('copyStatus').textContent.includes('меню'));
+  $('close').click();
+  console.log('Support QR + copy + fallback OK');
   const bytes=()=>$('preview').getContext('2d').canvas.toBuffer('image/png');
   let a=bytes();assert.ok(a.length>50000);let seed=$('seed').value;
   $('random').click();await wait(180);assert.notDeepEqual(a,bytes());$('undo').click();await wait(180);assert.equal(seed,$('seed').value);
